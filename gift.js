@@ -5,7 +5,7 @@
    ============================================================ */
 (function () {
   var GIFT = {
-    toName: '\u300c\u5979\u7684\u6635\u79f0\u300d',
+    toName: 'WHJ',
     eyebrow: 'A CHRISTMAS FOR YOU',
     coverLine: '\u8fd9\u4e00\u5e74\u6512\u4e86\u597d\u591a\u77ac\u95f4\uff0c<br>\u60f3\u627e\u4e2a\u6f02\u4eae\u7684\u5730\u65b9\u653e\u8d77\u6765\u3002<br><em>\u70b9\u4e00\u4e0b\uff0c\u8ba9\u5b83\u4eae\u8d77\u6765\u3002</em>',
     openLabel: '\u8f7b\u89e6\u6253\u5f00',
@@ -13,8 +13,8 @@
     brandSub: 'A LITTLE CHRISTMAS MAGIC',
     edition: 'CHRISTMAS, IN YOUR HANDS',
     headline: '\u628a\u6211\u4eec\u7684\u8fd9\u4e00\u5e74\uff0c<br>\u85cf\u8fdb\u4e00\u6811\u661f\u5149\u3002',
-    subtitle: '\u5f20\u5f00\u624b\uff0c\u8ba9\u661f\u5149\u6563\u843d\u3002<br>\u8f7b\u8f7b\u4e00\u634f\uff0c\u628a\u73cd\u85cf\u7684\u77ac\u95f4\u5e26\u5230\u773c\u524d\u3002',
-    signature: '\u300c\u4f60\u7684\u540d\u5b57\u300d \u505a\u7ed9 \u300c\u5979\u7684\u6635\u79f0\u300d \u00b7 2026 \u5723\u8bde',
+    subtitle: '这一年所有想说的话，都放进了这棵树里。<br>你转一转，慢慢看。',
+    signature: '做给 WHJ · 2026 圣诞',
     photos: []
   };
 
