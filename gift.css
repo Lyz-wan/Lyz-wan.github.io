@@ -1,0 +1,113 @@
+/* ============================================================
+   礼物开场页 —— 定制皮肤层，不改动原版渲染代码
+   ============================================================ */
+#gift-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 40px 28px;
+  text-align: center;
+  background:
+    radial-gradient(1200px 700px at 50% 35%, rgba(48, 92, 70, 0.55), transparent 70%),
+    radial-gradient(900px 600px at 50% 110%, rgba(120, 78, 30, 0.35), transparent 70%),
+    #05100c;
+  color: #f6ecd8;
+  transition: opacity 1.2s ease, visibility 1.2s ease;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei", serif;
+}
+#gift-cover.is-open {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#gift-cover::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, rgba(255, 236, 190, 0.9), transparent 60%),
+    radial-gradient(1.4px 1.4px at 78% 12%, rgba(255, 236, 190, 0.7), transparent 60%),
+    radial-gradient(1.8px 1.8px at 34% 72%, rgba(255, 236, 190, 0.8), transparent 60%),
+    radial-gradient(1.2px 1.2px at 66% 84%, rgba(255, 236, 190, 0.65), transparent 60%),
+    radial-gradient(1.5px 1.5px at 88% 62%, rgba(255, 236, 190, 0.75), transparent 60%),
+    radial-gradient(1.3px 1.3px at 22% 46%, rgba(255, 236, 190, 0.6), transparent 60%);
+  animation: giftTwinkle 4.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes giftTwinkle {
+  from { opacity: 0.35; }
+  to { opacity: 0.95; }
+}
+#gift-cover .gift-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  animation: giftRise 1.4s cubic-bezier(0.22, 0.68, 0.35, 1) both;
+}
+@keyframes giftRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+#gift-cover .gift-eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(255, 232, 190, 0.62);
+  font-family: "Optima", "Helvetica Neue", Arial, sans-serif;
+}
+#gift-cover .gift-to {
+  font-size: clamp(30px, 7vw, 54px);
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: #fff6e2;
+  text-shadow: 0 0 26px rgba(255, 206, 128, 0.45), 0 0 60px rgba(255, 176, 86, 0.22);
+}
+#gift-cover .gift-line {
+  max-width: 30em;
+  font-size: clamp(14px, 2.6vw, 18px);
+  line-height: 1.95;
+  color: rgba(246, 236, 216, 0.86);
+}
+#gift-cover .gift-line em {
+  font-style: normal;
+  color: #ffd89a;
+}
+#gift-cover .gift-open {
+  margin-top: 6px;
+  padding: 14px 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 214, 148, 0.55);
+  background: linear-gradient(180deg, rgba(255, 226, 172, 0.16), rgba(255, 196, 110, 0.06));
+  color: #ffe7bd;
+  font-size: 15px;
+  letter-spacing: 0.24em;
+  cursor: pointer;
+  transition: transform 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+  animation: giftBreath 3.2s ease-in-out infinite;
+}
+#gift-cover .gift-open:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(180deg, rgba(255, 232, 188, 0.3), rgba(255, 196, 110, 0.12));
+  box-shadow: 0 12px 40px rgba(255, 190, 96, 0.25);
+}
+@keyframes giftBreath {
+  0%, 100% { box-shadow: 0 0 0 rgba(255, 200, 120, 0); }
+  50% { box-shadow: 0 0 34px rgba(255, 200, 120, 0.28); }
+}
+#gift-cover .gift-sign {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: rgba(246, 236, 216, 0.5);
+}
+@media (max-width: 520px) {
+  #gift-cover { gap: 18px; padding: 32px 20px; }
+  #gift-cover .gift-eyebrow { letter-spacing: 0.3em; font-size: 11px; }
+}
