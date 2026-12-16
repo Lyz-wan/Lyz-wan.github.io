@@ -15,7 +15,7 @@
     headline: '\u628a\u6211\u4eec\u7684\u8fd9\u4e00\u5e74\uff0c<br>\u85cf\u8fdb\u4e00\u6811\u661f\u5149\u3002',
     subtitle: '这一年所有想说的话，都放进了这棵树里。<br>你转一转，慢慢看。',
     signature: 'LYZ 做给 WHJ · 2026 圣诞',
-    photos: []
+    photos: ['photos/1.jpg','photos/2.jpg','photos/3.jpg','photos/4.jpg','photos/5.jpg','photos/6.jpg','photos/7.jpg']
   };
 
   function setHtml(sel, html) {
