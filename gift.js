@@ -3,6 +3,31 @@
    要改内容，只改下面 GIFT 里的文字和照片列表即可
    ============================================================ */
 (function () {
+  /* 老版 iOS / 部分微信内核没有 createImageBitmap，用 canvas 兜底，
+     否则照片能取到但画不出来（树上就没有照片球） */
+  var patchedBitmap = false;
+  if (!window.createImageBitmap) {
+    patchedBitmap = true;
+    window.createImageBitmap = function (blob) {
+      return new Promise(function (resolve, reject) {
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var c = document.createElement('canvas');
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            c.getContext('2d').drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            resolve(c);
+          } catch (e) { URL.revokeObjectURL(url); reject(e); }
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode-fail')); };
+        img.src = url;
+      });
+    };
+  }
+
   var GIFT = {
     toName: 'WHJ',
     eyebrow: 'A CHRISTMAS FOR YOU',
@@ -144,6 +169,30 @@
     s.parentNode.insertBefore(btn, s.nextSibling);
   }
 
+  /* 只在链接带 ?diag=1 时出现的自检面板，方便远程排错 */
+  function showDiag() {
+    if (document.getElementById('gift-diag')) { return; }
+    var box = document.createElement('div');
+    box.id = 'gift-diag';
+    box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;max-width:92vw;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.82);color:#9fe6c0;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-all';
+    box.textContent = '自检中…';
+    box.addEventListener('click', function () { box.remove(); });
+    document.body.appendChild(box);
+    fetch('photos/1.jpg', { cache: 'no-store' }).then(function (r) {
+      box.textContent =
+        'UA: ' + navigator.userAgent + '\n' +
+        'DataTransfer: ' + (!!window.DataTransfer) + '\n' +
+        'createImageBitmap 兜底: ' + patchedBitmap + '\n' +
+        'photos/1.jpg: ' + r.status + ' ' + (r.headers.get('content-type') || '') + '\n' +
+        '状态: ' + (statusText() || '(空)');
+    }).catch(function (e) {
+      box.textContent =
+        'UA: ' + navigator.userAgent + '\n' +
+        '取图失败: ' + e.message + '\n' +
+        '状态: ' + (statusText() || '(空)');
+    });
+  }
+
   function fetchAll(list) {
     return Promise.all(list.map(function (src, i) {
       return fetch(src, { cache: 'force-cache' }).then(function (r) {
@@ -213,6 +262,9 @@
     };
     if (document.readyState === 'complete') { startInject(); }
     else { window.addEventListener('load', startInject); }
+    if (/[?&]diag=1/.test(location.search)) {
+      window.setTimeout(showDiag, 8000);
+    }
   }
 
   if (document.readyState === 'loading') {
