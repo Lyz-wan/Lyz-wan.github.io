@@ -1,7 +1,6 @@
 /* ============================================================
-   礼物定制层：开场页 + 文案替换 + 照片自动载入
+   礼物定制层：开场页 + 文案替换 + 照片自动载入（兼容手机 / 微信浏览器）
    要改内容，只改下面 GIFT 里的文字和照片列表即可
-   （构建脚本 build.ps1 会按 gift-config.json 自动重写本文件的 GIFT 配置）
    ============================================================ */
 (function () {
   var GIFT = {
@@ -58,48 +57,159 @@
     });
   }
 
-  var photoTries = 0;
-  function injectPhotos() {
-    if (!GIFT.photos || !GIFT.photos.length) { return; }
-    var input = document.getElementById('photos');
-    var status = document.getElementById('photo-status');
-    if (!input) { return; }
-    if (status && status.textContent.indexOf('\u5df2\u5bfc\u5165') >= 0) { return; } // 已经有照片了
-    if (photoTries > 10) { return; }
-    photoTries++;
+  /* ---------------- 照片载入：多策略，兼容手机 ---------------- */
+  var fetchTries = 0;
+  var assignTries = 0;
+  var fetchMax = 40;
 
-    Promise.all(GIFT.photos.map(function (src, i) {
+  function statusText() {
+    var s = document.getElementById('photo-status');
+    return s ? (s.textContent || '') : '';
+  }
+
+  function photosDone() {
+    return statusText().indexOf('\u5df2\u5bfc\u5165') >= 0;
+  }
+
+  function makeDataTransfer(files) {
+    if (!window.DataTransfer) { return null; }
+    try {
+      var dt = new DataTransfer();
+      for (var i = 0; i < files.length; i++) { dt.items.add(files[i]); }
+      if (dt.files && dt.files.length) { return dt; }
+    } catch (e) { /* 老浏览器不支持构造 DataTransfer */ }
+    return null;
+  }
+
+  function arrayLike(files) {
+    var arr = Array.prototype.slice.call(files);
+    arr.item = function (i) { return this[i] || null; };
+    return arr;
+  }
+
+  function assignFiles(input, files) {
+    var dt = makeDataTransfer(files);
+    if (dt) {
+      try {
+        input.files = dt.files;
+        if (input.files && input.files.length) { return true; }
+      } catch (e) { /* Safari 部分版本禁止直接赋值 */ }
+    }
+    var like = dt ? dt.files : arrayLike(files);
+    try {
+      Object.defineProperty(input, 'files', { value: like, configurable: true, writable: true });
+      if (input.files && input.files.length) { return true; }
+    } catch (e2) { /* 无法伪造 FileList */ }
+    return false;
+  }
+
+  function fireDrop(files) {
+    var dt = makeDataTransfer(files);
+    if (!dt) { return; }
+    var targets = [
+      document.getElementById('photos'),
+      document.querySelector('.upload-button'),
+      document.querySelector('.intro'),
+      document.body
+    ];
+    targets.forEach(function (t) {
+      if (!t) { return; }
+      try {
+        t.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+      } catch (e) {
+        try {
+          var ev = new Event('drop', { bubbles: true, cancelable: true });
+          ev.dataTransfer = dt;
+          t.dispatchEvent(ev);
+        } catch (e2) {}
+      }
+    });
+  }
+
+  function showFallback() {
+    if (document.getElementById('gift-photo-retry')) { return; }
+    var s = document.getElementById('photo-status');
+    if (!s || !s.parentNode) { return; }
+    var btn = document.createElement('button');
+    btn.id = 'gift-photo-retry';
+    btn.type = 'button';
+    btn.textContent = '\u70b9\u6211\u91cd\u65b0\u653e\u7167\u7247';
+    btn.style.cssText = 'margin-top:10px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#f5e6c8;font-size:13px;cursor:pointer';
+    btn.addEventListener('click', function () {
+      fetchTries = 0;
+      assignTries = 0;
+      if (btn.parentNode) { btn.parentNode.removeChild(btn); }
+      injectPhotos();
+    });
+    s.parentNode.insertBefore(btn, s.nextSibling);
+  }
+
+  function fetchAll(list) {
+    return Promise.all(list.map(function (src, i) {
       return fetch(src, { cache: 'force-cache' }).then(function (r) {
-        if (!r.ok) { throw new Error(src); }
+        if (!r.ok) { throw new Error(src + ' ' + r.status); }
         return r.blob();
       }).then(function (b) {
-        var name = src.split('/').pop() || ('photo-' + i + '.jpg');
+        var name = src.split('/').pop() || ('photo-' + (i + 1) + '.jpg');
         var type = b.type || (/\.png$/i.test(name) ? 'image/png' : 'image/jpeg');
-        return new File([b], name, { type: type });
+        try {
+          return new File([b], name, { type: type, lastModified: Date.now() });
+        } catch (e) {
+          try { b.name = name; } catch (e2) {}
+          return b;
+        }
       });
-    })).then(function (files) {
-      var dt = new DataTransfer();
-      files.forEach(function (f) { dt.items.add(f); });
-      try { input.files = dt.files; } catch (e) { return; }
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      window.setTimeout(function () {
-        var s = document.getElementById('photo-status');
-        if (!s || s.textContent.indexOf('\u5df2\u5bfc\u5165') < 0) { injectPhotos(); }
-      }, 900);
+    }));
+  }
+
+  function waitDone(cb, limit) {
+    var n = 0;
+    var tick = function () {
+      if (photosDone()) { return; }
+      n++;
+      if (n > limit) { cb(); return; }
+      window.setTimeout(tick, 400);
+    };
+    window.setTimeout(tick, 400);
+  }
+
+  function injectPhotos() {
+    if (!GIFT.photos || !GIFT.photos.length) { return; }
+    if (photosDone()) { return; }
+    var input = document.getElementById('photos');
+    if (!input) { return; }
+    if (fetchTries > fetchMax) { showFallback(); return; }
+    fetchTries++;
+
+    fetchAll(GIFT.photos).then(function (files) {
+      var assigned = false;
+      if (assignTries < 3) {
+        assignTries++;
+        assigned = assignFiles(input, files);
+        if (assigned) {
+          try { input.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+        } else {
+          fireDrop(files);
+        }
+      }
+      waitDone(function () {
+        if (photosDone()) { return; }
+        if (assignTries < 3) { window.setTimeout(injectPhotos, 500); }
+        else { showFallback(); }
+      }, 8);
     }).catch(function () {
-      window.setTimeout(injectPhotos, 700);
+      window.setTimeout(injectPhotos, 800);
     });
   }
 
   function boot() {
     applyText();
-    // 页面脚本可能会覆盖品牌文字，稍后再补一次
     window.setTimeout(applyText, 800);
     window.setTimeout(applyText, 2500);
     buildCover();
-    // 等场景初始化完成后再灌照片
     var startInject = function () {
       window.setTimeout(injectPhotos, 600);
+      window.setTimeout(injectPhotos, 3500);
     };
     if (document.readyState === 'complete') { startInject(); }
     else { window.addEventListener('load', startInject); }
